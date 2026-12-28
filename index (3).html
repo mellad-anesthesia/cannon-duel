@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#3d5a72">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CANNON DUEL — مبارزة المدفع</title>
+<style>
+  :root{
+    --ink:#171c26; --sky:#4a6a85; --sky2:#3b5872;
+    --dirt:#b0735c; --dirt2:#96604c;
+    --blue:#3fc0ea; --red:#e8554a; --gold:#ffc93c; --cream:#fdf6ec;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; height:100%; background:#2b3f52; color:var(--cream);
+    font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+    overscroll-behavior:none; user-select:none; -webkit-user-select:none;
+  }
+  body{position:fixed; inset:0; overflow:hidden;}
+  #app{
+    position:relative; height:100%; height:100dvh; display:flex; flex-direction:column;
+    background:var(--sky2); overflow:hidden;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud{
+    direction:ltr;
+    display:flex; align-items:center; gap:8px; z-index:4;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 6px;
+    background:#2f4a60; border-bottom:3px solid var(--ink);
+  }
+  .p{flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; align-items:flex-start;}
+  .p .nm{font-size:12.5px; font-weight:800; opacity:.92; display:flex; align-items:center; gap:5px;}
+  .dot{width:9px; height:9px; border-radius:50%; border:2px solid var(--ink);}
+  .p0 .dot{background:var(--blue);} .p1 .dot{background:var(--red);}
+  .hp{height:12px; border-radius:99px; background:#1d2c3a; border:2.5px solid var(--ink); overflow:hidden;}
+  .hp > i{display:block; height:100%; width:100%; transition:width .35s ease;}
+  .p0 .hp > i{background:var(--blue);} .p1 .hp > i{background:var(--red);}
+  .p1{align-items:flex-end;}
+  .p1 .nm{flex-direction:row-reverse;}
+  #wind{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-width:62px; padding:4px 8px; border-radius:12px;
+    background:#263c4d; border:2.5px solid var(--ink);
+  }
+  #wind .wlab{font-size:9px; opacity:.6; letter-spacing:.5px;}
+  #wind .wval{font-size:14px; font-weight:900; display:flex; align-items:center; gap:3px;}
+
+  /* ---------- field ---------- */
+  #field{position:relative; flex:1; min-height:0; background:var(--sky);}
+  #c{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+  #turnBanner{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%) translateY(-10px);
+    padding:8px 18px; border-radius:99px; font-size:14px; font-weight:800;
+    background:var(--ink); color:var(--cream); border:2.5px solid rgba(255,255,255,.14);
+    opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap;
+  }
+  #turnBanner.on{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- controls ---------- */
+  #controls{
+    z-index:4; background:#2f4a60; border-top:3px solid var(--ink);
+    padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:8px;
+  }
+  #ammoStrip{
+    display:flex; gap:8px; overflow-x:auto; overflow-y:hidden; padding:2px 12px 4px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  #ammoStrip::-webkit-scrollbar{display:none;}
+  .ammo{
+    flex:0 0 auto; width:60px; height:64px; border-radius:14px;
+    background:#263c4d; border:2.5px solid var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    position:relative; opacity:.92; transition:transform .12s, background .12s, border-color .12s;
+  }
+  .ammo .ic{width:26px; height:26px; display:block;}
+  .ammo .an{font-size:9.5px; font-weight:700; opacity:.85; max-width:54px; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ammo .ct{
+    position:absolute; top:-6px; left:-6px; min-width:19px; height:19px; padding:0 4px;
+    border-radius:99px; background:var(--ink); color:#fff; font-size:10px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; border:2px solid #2f4a60;
+  }
+  .ammo.sel{background:#35576e; border-color:var(--gold); transform:translateY(-3px); opacity:1;}
+  .ammo.dead{opacity:.32;}
+
+  .aimrow{display:flex; align-items:center; gap:10px; padding:0 12px;}
+  #aimInfo{flex:1; min-width:0; text-align:right;}
+  #ammoName{font-size:14px; font-weight:900; display:block;}
+  #ammoDesc{font-size:11.5px; opacity:.72; display:block; line-height:1.35; margin-top:1px;}
+  #fireBtn{
+    flex:0 0 auto; min-width:132px; padding:15px 20px; border-radius:18px;
+    font-family:inherit; font-size:21px; font-weight:900; letter-spacing:.5px;
+    color:#fff; background:var(--red); border:3px solid var(--ink);
+    box-shadow:0 5px 0 var(--ink); transition:transform .06s, box-shadow .06s;
+  }
+  #fireBtn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--ink);}
+  #fireBtn:disabled{opacity:.45;}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute; inset:0; z-index:9; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:26px 22px;
+    text-align:center; overflow-y:auto;
+    background:linear-gradient(180deg, rgba(58,88,114,.97), rgba(45,68,88,.99));
+    transition:opacity .3s, transform .3s;
+  }
+  .overlay.hide{opacity:0; pointer-events:none; transform:scale(.985);}
+  .title{
+    font-size:40px; font-weight:900; letter-spacing:1px; line-height:1.05; margin:0;
+    color:#fff;
+    text-shadow:3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink),
+                -3px -3px 0 var(--ink), 0 8px 0 var(--ink);
+  }
+  .sub{font-size:15px; font-weight:700; color:#ffd9c9; margin:0; opacity:.95;}
+  .rules{
+    list-style:none; margin:2px 0 0; padding:12px 16px; width:100%; max-width:330px;
+    background:rgba(23,28,38,.42); border:2.5px solid var(--ink); border-radius:16px;
+    display:flex; flex-direction:column; gap:7px; text-align:right;
+  }
+  .rules li{font-size:13.5px; line-height:1.45; padding-right:18px; position:relative; color:#f4ece2;}
+  .rules li::before{content:""; position:absolute; right:3px; top:7px; width:8px; height:8px;
+    border-radius:50%; background:var(--gold); border:2px solid var(--ink);}
+  .lbl{font-size:12px; font-weight:800; opacity:.7; letter-spacing:.5px; margin-top:2px;}
+  .diff{display:flex; gap:8px; width:100%; max-width:330px;}
+  .diff button{
+    flex:1; padding:12px 0; border-radius:14px; font-family:inherit; font-size:15px; font-weight:900;
+    background:#263c4d; color:#dbe6ee; border:2.5px solid var(--ink);
+  }
+  .diff button.on{background:var(--gold); color:#3a2a08; border-color:var(--ink);}
+  .btn{
+    width:100%; max-width:330px; padding:16px; border-radius:18px; font-family:inherit;
+    font-size:19px; font-weight:900; color:#fff; background:var(--red);
+    border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink);
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--ink);}
+  .btn.alt{background:#263c4d; color:#e6eef4; box-shadow:0 5px 0 var(--ink);}
+  .big{font-size:56px; font-weight:900; line-height:1; margin:0;}
+  .note{font-size:12px; opacity:.6; max-width:320px; line-height:1.5; margin:0;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="p p0">
+      <span class="nm"><i class="dot"></i><span id="name0">الأزرق</span></span>
+      <div class="hp"><i id="hp0"></i></div>
+    </div>
+    <div id="wind">
+      <span class="wlab">ريح</span>
+      <span class="wval" id="windVal">0</span>
+    </div>
+    <div class="p p1">
+      <span class="nm"><i class="dot"></i><span id="name1">الأحمر</span></span>
+      <div class="hp"><i id="hp1"></i></div>
+    </div>
+  </header>
+
+  <div id="field">
+    <canvas id="c"></canvas>
+    <div id="turnBanner"></div>
+  </div>
+
+  <div id="controls">
+    <div id="ammoStrip"></div>
+    <div class="aimrow">
+      <div id="aimInfo">
+        <b id="ammoName">قذيفة عادية</b>
+        <span id="ammoDesc">ضرر ٣٠ — مسار عادي</span>
+      </div>
+      <button id="fireBtn">ضرب</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="menu">
+    <h1 class="title">CANNON<br>DUEL</h1>
+    <p class="sub">مبارزة المدفع</p>
+    <ul class="rules">
+      <li>اسحب بإصبعك على الملعب للتوجيه والمدى — يطلعلك المسار</li>
+      <li>اختار نوع العتاد من الشريط، وبعدها اضغط «ضرب»</li>
+      <li>أول واحد تنزل نقاطه للصفر يخسر</li>
+    </ul>
+    <div class="lbl">الصعوبة</div>
+    <div class="diff" id="diffRow">
+      <button data-d="easy">سهل</button>
+      <button data-d="mid" class="on">متوسط</button>
+      <button data-d="hard">صعب</button>
+    </div>
+    <button class="btn" id="playAI">العب ضد الكمبيوتر</button>
+    <button class="btn alt" id="playPVP">لاعبين على نفس التلفون</button>
+  </div>
+
+  <div class="overlay hide" id="over">
+    <div class="big" id="overBig">فاز الأزرق</div>
+    <p class="sub" id="overSub">خلصت المبارزة</p>
+    <button class="btn" id="againBtn">مرة ثانية</button>
+    <button class="btn alt" id="menuBtn">القائمة</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
