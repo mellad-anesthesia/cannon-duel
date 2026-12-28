@@ -26,11 +26,12 @@
 
   /* ---------- HUD ---------- */
   #hud{
+    direction:ltr;
     display:flex; align-items:center; gap:8px; z-index:4;
     padding:calc(8px + env(safe-area-inset-top)) 12px 6px;
     background:#2f4a60; border-bottom:3px solid var(--ink);
   }
-  .p{flex:1; display:flex; flex-direction:column; gap:4px; min-width:0;}
+  .p{flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; align-items:flex-start;}
   .p .nm{font-size:12.5px; font-weight:800; opacity:.92; display:flex; align-items:center; gap:5px;}
   .dot{width:9px; height:9px; border-radius:50%; border:2px solid var(--ink);}
   .p0 .dot{background:var(--blue);} .p1 .dot{background:var(--red);}
@@ -39,7 +40,6 @@
   .p0 .hp > i{background:var(--blue);} .p1 .hp > i{background:var(--red);}
   .p1{align-items:flex-end;}
   .p1 .nm{flex-direction:row-reverse;}
-  .p1 .hp{width:100%;}
   #wind{
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     min-width:62px; padding:4px 8px; border-radius:12px;
