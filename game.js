@@ -125,15 +125,15 @@
 
   function buildTerrain() {
     terrain = new Float32Array(W + 2);
-    var base = H * 0.80;
+    var base = H * 0.72;
     for (var x = 0; x <= W + 1; x++) {
       var t = x / W;
       var y = base
         + Math.sin(t * Math.PI * 2.2 + seedA) * H * 0.035
         + Math.sin(t * Math.PI * 5.5 + seedB) * H * 0.014;
-      var l = Math.exp(-Math.pow((t - 0.15) / 0.19, 2)) * H * 0.15;
-      var rr = Math.exp(-Math.pow((t - 0.85) / 0.19, 2)) * H * 0.15;
-      var mid = Math.exp(-Math.pow((t - 0.5) / 0.22, 2)) * H * 0.12;
+      var l = Math.exp(-Math.pow((t - 0.15) / 0.20, 2)) * H * 0.18;
+      var rr = Math.exp(-Math.pow((t - 0.85) / 0.20, 2)) * H * 0.18;
+      var mid = Math.exp(-Math.pow((t - 0.5) / 0.22, 2)) * H * 0.14;
       y = y - l - rr + mid * 0.75;
       terrain[x] = Math.max(H * 0.30, Math.min(H - 4, y));
     }
@@ -162,6 +162,7 @@
       d.addEventListener('click', function () { pick(i); });
       strip.appendChild(d);
     });
+    strip.scrollLeft = strip.scrollWidth;
   }
 
   function pick(i) {
@@ -171,6 +172,8 @@
     if (!left) return;
     S.sel = i;
     refreshAmmo();
+    var el = strip.children[i];
+    if (el && el.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
   function refreshAmmo() {
@@ -294,7 +297,7 @@
       var off = (i - (count - 1) / 2) * 3.2;
       var aa = (angle + off) * Math.PI / 180;
       S.shots.push({
-        x: c.x + dir * 24, y: c.y - 34,
+        x: c.x + dir * 26, y: c.y - 40,
         vx: dir * Math.cos(aa) * v, vy: -Math.sin(aa) * v,
         t: 0, ammo: ammo, owner: owner,
         bounces: ammo.bounces || 0,
@@ -334,7 +337,7 @@
     var c = S.cannons[owner];
     var a = angle * Math.PI / 180;
     var v = (170 + power * 4.8) * (ammo.speed || 1);
-    var x = c.x + dir * 24, y = c.y - 34;
+    var x = c.x + dir * 26, y = c.y - 40;
     var vx = dir * Math.cos(a) * v, vy = -Math.sin(a) * v, t = 0;
     var pts = [];
     var windF = ammo.wind === undefined ? 1 : ammo.wind;
@@ -473,7 +476,7 @@
 
       // hit enemy cannon
       var ec = S.cannons[1 - p.owner];
-      if (Math.hypot(p.x - ec.x, p.y - (ec.y - 22)) < 30) {
+      if (Math.hypot(p.x - ec.x, p.y - (ec.y - 26)) < 32) {
         explode(p, p.x, p.y);
         S.shots.splice(i, 1);
         continue;
@@ -518,7 +521,7 @@
     S.parts.push({ x: x, y: y, vx: 0, vy: 0, life: 0.35, max: 0.35, size: r * 0.9, color: '#ffd166', g: 0, flash: true });
 
     var enemy = S.cannons[1 - p.owner];
-    var d = Math.hypot(enemy.x - x, (enemy.y - 24) - y);
+    var d = Math.hypot(enemy.x - x, (enemy.y - 26) - y);
     var hit = d < r + 22;
     if (hit && a.dmg > 0) {
       var dmg = a.oneHit ? 100 : Math.round(a.dmg * Math.max(0.4, 1 - d / (r + 60)));
@@ -680,11 +683,11 @@
     if (S.phase === 'aim' && !S.busy && S.fx.smoke[S.turn] === 0) {
       var ammo = AMMO[S.sel];
       var pw = S.fx.emp[S.turn] > 0 ? S.power * 0.65 : S.power;
-      var sim = simulate(S.angle, pw, ammo, S.turn, 0.62);
+      var sim = simulate(S.angle, pw, ammo, S.turn, 0.8);
       ctx.save();
-      ctx.strokeStyle = 'rgba(253,246,236,.55)';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([2, 7]);
+      ctx.strokeStyle = 'rgba(253,246,236,.8)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([3, 8]);
       ctx.beginPath();
       for (var q = 0; q < sim.pts.length; q += 2) {
         if (q === 0) ctx.moveTo(sim.pts[0], sim.pts[1]);
@@ -773,6 +776,7 @@
   function drawCannon(c, color, angle, dir) {
     ctx.save();
     ctx.translate(c.x, c.y);
+    ctx.scale(1.2, 1.2);
 
     // barrel
     ctx.save();
