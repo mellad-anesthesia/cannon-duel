@@ -803,9 +803,13 @@
       ctx.lineWidth = 5;
       ctx.strokeStyle = 'rgba(23,28,38,.9)';
       ctx.fillStyle = '#fdf6ec';
-      var lbl = Math.round(S.angle) + '°  ' + Math.round(S.power) + '%';
-      ctx.strokeText(lbl, cc.x, cc.y - 78);
-      ctx.fillText(lbl, cc.x, cc.y - 78);
+      var ax = Math.max(58, Math.min(W - 58, cc.x));
+      var aTxt = Math.round(S.angle) + '\u00b0';
+      var pTxt = Math.round(S.power) + '%';
+      ctx.strokeText(aTxt, ax - 34, cc.y - 76);
+      ctx.fillText(aTxt, ax - 34, cc.y - 76);
+      ctx.strokeText(pTxt, ax + 34, cc.y - 76);
+      ctx.fillText(pTxt, ax + 34, cc.y - 76);
       ctx.restore();
     }
 
