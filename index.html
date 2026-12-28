@@ -3,180 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#3d5a72">
+<meta name="theme-color" content="#1b2230">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>CANNON DUEL — مبارزة المدفع</title>
 <style>
   :root{
-    --ink:#171c26; --sky:#4a6a85; --sky2:#3b5872;
-    --dirt:#b0735c; --dirt2:#96604c;
-    --blue:#3fc0ea; --red:#e8554a; --gold:#ffc93c; --cream:#fdf6ec;
+    --ink:#171c26; --sky:#4a6a85; --sky2:#2f4557;
+    --dirt:#b0735c; --blue:#3fc0ea; --red:#e8554a; --gold:#ffc93c; --cream:#fdf6ec;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{
-    margin:0; padding:0; height:100%; background:#2b3f52; color:var(--cream);
+    margin:0; padding:0; height:100%; background:#1b2230; color:var(--cream);
     font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
     overscroll-behavior:none; user-select:none; -webkit-user-select:none;
   }
   body{position:fixed; inset:0; overflow:hidden;}
-  #app{
-    position:relative; height:100%; height:100dvh; display:flex; flex-direction:column;
-    background:var(--sky2); overflow:hidden;
-  }
+  #app{position:relative; height:100%; height:100dvh; display:flex; flex-direction:column; overflow:hidden;}
 
-  /* ---------- HUD ---------- */
-  #hud{
-    direction:ltr;
-    display:flex; align-items:center; gap:8px; z-index:4;
-    padding:calc(8px + env(safe-area-inset-top)) 12px 6px;
-    background:#2f4a60; border-bottom:3px solid var(--ink);
+  /* ---------- player strips ---------- */
+  .strip{
+    display:flex; align-items:center; gap:8px; padding:6px 12px; z-index:4;
+    background:#243244;
   }
-  .p{flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; align-items:flex-start;}
-  .p .nm{font-size:12.5px; font-weight:800; opacity:.92; display:flex; align-items:center; gap:5px;}
+  #topStrip{padding-top:calc(6px + env(safe-area-inset-top)); border-bottom:3px solid var(--ink);}
+  #botStrip{border-top:3px solid var(--ink);}
+  .who{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800;}
   .dot{width:9px; height:9px; border-radius:50%; border:2px solid var(--ink);}
-  .p0 .dot{background:var(--blue);} .p1 .dot{background:var(--red);}
-  .hp{width:100%; height:12px; border-radius:99px; background:#1d2c3a; border:2.5px solid var(--ink); overflow:hidden;}
+  .hp{flex:1; height:11px; border-radius:99px; background:#1a2432; border:2.5px solid var(--ink); overflow:hidden;}
   .hp > i{display:block; height:100%; width:100%; transition:width .35s ease;}
-  .p0 .hp > i{background:var(--blue);} .p1 .hp > i{background:var(--red);}
-  .p1{align-items:flex-end;}
-  .p1 .nm{flex-direction:row-reverse;}
-  #wind{
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    min-width:62px; padding:4px 8px; border-radius:12px;
-    background:#263c4d; border:2.5px solid var(--ink);
+  .p0 .dot,.p0 .hp > i{background:var(--blue);}
+  .p1 .dot,.p1 .hp > i{background:var(--red);}
+  .score{
+    min-width:34px; text-align:center; font-size:15px; font-weight:900;
+    background:#16202c; border:2.5px solid var(--ink); border-radius:10px; padding:1px 6px;
   }
-  #wind .wlab{font-size:9px; opacity:.6; letter-spacing:.5px;}
-  #wind .wval{font-size:14px; font-weight:900; display:flex; align-items:center; gap:3px;}
 
   /* ---------- field ---------- */
   #field{position:relative; flex:1; min-height:0; background:var(--sky);}
   #c{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+
+  #windchip{
+    position:absolute; left:6px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    padding:7px 5px; border-radius:12px; background:rgba(23,28,38,.55);
+    border:2px solid rgba(255,255,255,.14); pointer-events:none; z-index:3;
+  }
+  #windchip .wl{font-size:8.5px; letter-spacing:.5px; opacity:.7;}
+  #windchip .wa{font-size:16px; line-height:1; font-weight:900;}
+  #windchip .wv{font-size:11px; font-weight:800; opacity:.9;}
+
   #turnBanner{
-    position:absolute; top:12px; left:50%; transform:translateX(-50%) translateY(-10px);
-    padding:8px 18px; border-radius:99px; font-size:14px; font-weight:800;
-    background:var(--ink); color:var(--cream); border:2.5px solid rgba(255,255,255,.14);
-    opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap;
+    position:absolute; top:10px; left:50%; transform:translateX(-50%) translateY(-8px);
+    padding:7px 16px; border-radius:99px; font-size:13.5px; font-weight:800;
+    background:var(--ink); border:2.5px solid rgba(255,255,255,.14);
+    opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; white-space:nowrap; z-index:3;
   }
   #turnBanner.on{opacity:1; transform:translateX(-50%) translateY(0);}
 
+  #chargeWrap{
+    position:absolute; left:14px; right:14px; bottom:10px; height:16px; z-index:3;
+    border-radius:99px; background:rgba(23,28,38,.6); border:2.5px solid var(--ink);
+    overflow:hidden; opacity:0; transition:opacity .18s; pointer-events:none;
+  }
+  #chargeWrap.on{opacity:1;}
+  #chargeBar{display:block; height:100%; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,#7fd1a6,#ffc93c 55%,#e8554a);}
+
   /* ---------- controls ---------- */
   #controls{
-    z-index:4; background:#2f4a60; border-top:3px solid var(--ink);
-    padding:8px 0 calc(8px + env(safe-area-inset-bottom));
-    display:flex; flex-direction:column; gap:8px;
+    z-index:4; background:#243244; border-top:3px solid var(--ink);
+    padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:6px;
   }
   #ammoStrip{
-    display:flex; align-items:center; gap:8px; height:80px;
+    display:flex; align-items:center; gap:8px; height:74px;
     overflow-x:auto; overflow-y:hidden; padding:0 12px;
     scrollbar-width:none; -webkit-overflow-scrolling:touch;
   }
   #ammoStrip::-webkit-scrollbar{display:none;}
   .ammo{
-    flex:0 0 auto; width:60px; height:64px; border-radius:14px;
-    background:#263c4d; border:2.5px solid var(--ink);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-    position:relative; opacity:.92; transition:transform .12s, background .12s, border-color .12s;
+    flex:0 0 auto; width:58px; height:62px; border-radius:14px;
+    background:#1d2937; border:2.5px solid var(--ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    position:relative; opacity:.92; transition:transform .12s, border-color .12s;
   }
-  .ammo .ic{width:26px; height:26px; display:block;}
-  .ammo .an{font-size:9.5px; font-weight:700; opacity:.85; max-width:54px; text-align:center;
+  .ammo .ic{width:25px; height:25px; display:block;}
+  .ammo .an{font-size:9px; font-weight:700; opacity:.85; max-width:52px; text-align:center;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .ammo .ct{
     position:absolute; top:-6px; left:-6px; min-width:19px; height:19px; padding:0 4px;
     border-radius:99px; background:var(--ink); color:#fff; font-size:10px; font-weight:800;
-    display:flex; align-items:center; justify-content:center; border:2px solid #2f4a60;
+    display:flex; align-items:center; justify-content:center; border:2px solid #243244;
   }
-  .ammo.sel{background:#35576e; border-color:var(--gold); transform:translateY(-3px); opacity:1;}
+  .ammo.sel{background:#2c4053; border-color:var(--gold); transform:translateY(-3px); opacity:1;}
   .ammo.dead{opacity:.32;}
 
-  #ammoLine{
-    display:flex; align-items:baseline; gap:8px; padding:2px 14px 0; min-height:22px;
-    overflow:hidden; white-space:nowrap;
-  }
-  #ammoName{font-size:14px; font-weight:900;}
-  #ammoDesc{font-size:11.5px; opacity:.7; overflow:hidden; text-overflow:ellipsis;}
-  .ctlrow{display:flex; align-items:stretch; gap:8px; padding:0 12px; min-height:64px;}
+  #ammoLine{display:flex; align-items:baseline; gap:8px; padding:0 14px; min-height:20px;
+    overflow:hidden; white-space:nowrap;}
+  #ammoName{font-size:13.5px; font-weight:900;}
+  #ammoDesc{font-size:11px; opacity:.7; overflow:hidden; text-overflow:ellipsis;}
+
+  .ctlrow{display:flex; align-items:stretch; gap:8px; padding:0 12px; min-height:60px;}
   #fireBtn{
-    flex:0 0 104px; border-radius:16px; font-family:inherit; font-size:22px; font-weight:900;
+    flex:1; border-radius:16px; font-family:inherit; font-size:19px; font-weight:900;
     color:#fff; background:var(--red); border:3px solid var(--ink);
     box-shadow:0 5px 0 var(--ink); transition:transform .06s, box-shadow .06s;
   }
   #fireBtn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--ink);}
   #fireBtn:disabled{opacity:.45;}
-  .step{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0;}
-  .sl{font-size:10.5px; font-weight:800; opacity:.65; text-align:center;}
-  .stepin{
-    flex:1; display:flex; align-items:center; justify-content:space-between;
-    background:#263c4d; border:2.5px solid var(--ink); border-radius:14px; padding:0 4px;
-  }
-  .pm{
-    width:34px; height:44px; border:0; background:transparent; color:#ffd9c9;
-    font-size:26px; font-weight:900; font-family:inherit; line-height:1;
-  }
+  #fireBtn.charging{background:#ff9f43; color:#2a1a06;}
+  .step{flex:0 0 96px; display:flex; flex-direction:column; gap:2px;}
+  .sl{font-size:10px; font-weight:800; opacity:.65; text-align:center;}
+  .stepin{flex:1; display:flex; align-items:center; justify-content:space-between;
+    background:#1d2937; border:2.5px solid var(--ink); border-radius:14px; padding:0 3px;}
+  .pm{width:28px; height:40px; border:0; background:transparent; color:#ffd9c9;
+    font-size:24px; font-weight:900; font-family:inherit; line-height:1;}
   .pm:active{color:#fff; transform:scale(.9);}
-  .val{font-size:21px; font-weight:900; font-variant-numeric:tabular-nums; min-width:52px; text-align:center;}
+  .val{font-size:19px; font-weight:900; font-variant-numeric:tabular-nums; min-width:44px; text-align:center;}
 
   /* ---------- overlays ---------- */
   .overlay{
     position:absolute; inset:0; z-index:9; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:14px; padding:26px 22px;
+    align-items:center; justify-content:center; gap:12px; padding:22px 22px;
     text-align:center; overflow-y:auto;
-    background:linear-gradient(180deg, rgba(58,88,114,.97), rgba(45,68,88,.99));
+    background:linear-gradient(180deg, rgba(47,69,87,.98), rgba(35,51,66,.99));
     transition:opacity .3s, transform .3s;
   }
   .overlay.hide{opacity:0; pointer-events:none; transform:scale(.985);}
-  .title{
-    font-size:40px; font-weight:900; letter-spacing:1px; line-height:1.05; margin:0;
-    color:#fff;
+  .title{font-size:38px; font-weight:900; letter-spacing:1px; line-height:1.05; margin:0; color:#fff;
     text-shadow:3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink),
-                -3px -3px 0 var(--ink), 0 8px 0 var(--ink);
-  }
-  .sub{font-size:15px; font-weight:700; color:#ffd9c9; margin:0; opacity:.95;}
-  .rules{
-    list-style:none; margin:2px 0 0; padding:12px 16px; width:100%; max-width:330px;
+                -3px -3px 0 var(--ink), 0 8px 0 var(--ink);}
+  .sub{font-size:14.5px; font-weight:700; color:#ffd9c9; margin:0; opacity:.95;}
+  .rules{list-style:none; margin:2px 0 0; padding:11px 15px; width:100%; max-width:330px;
     background:rgba(23,28,38,.42); border:2.5px solid var(--ink); border-radius:16px;
-    display:flex; flex-direction:column; gap:7px; text-align:right;
-  }
-  .rules li{font-size:13.5px; line-height:1.45; padding-right:18px; position:relative; color:#f4ece2;}
-  .rules li::before{content:""; position:absolute; right:3px; top:7px; width:8px; height:8px;
+    display:flex; flex-direction:column; gap:6px; text-align:right;}
+  .rules li{font-size:13px; line-height:1.45; padding-right:18px; position:relative;}
+  .rules li::before{content:""; position:absolute; right:3px; top:6px; width:8px; height:8px;
     border-radius:50%; background:var(--gold); border:2px solid var(--ink);}
   .lbl{font-size:12px; font-weight:800; opacity:.7; letter-spacing:.5px; margin-top:2px;}
   .diff{display:flex; gap:8px; width:100%; max-width:330px;}
-  .diff button{
-    flex:1; padding:12px 0; border-radius:14px; font-family:inherit; font-size:15px; font-weight:900;
-    background:#263c4d; color:#dbe6ee; border:2.5px solid var(--ink);
-  }
-  .diff button.on{background:var(--gold); color:#3a2a08; border-color:var(--ink);}
-  .btn{
-    width:100%; max-width:330px; padding:16px; border-radius:18px; font-family:inherit;
-    font-size:19px; font-weight:900; color:#fff; background:var(--red);
-    border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink);
-  }
+  .diff button{flex:1; padding:11px 0; border-radius:14px; font-family:inherit; font-size:15px;
+    font-weight:900; background:#1d2937; color:#dbe6ee; border:2.5px solid var(--ink);}
+  .diff button.on{background:var(--gold); color:#3a2a08;}
+  .btn{width:100%; max-width:330px; padding:15px; border-radius:18px; font-family:inherit;
+    font-size:18px; font-weight:900; color:#fff; background:var(--red);
+    border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink);}
   .btn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--ink);}
-  .btn.alt{background:#263c4d; color:#e6eef4; box-shadow:0 5px 0 var(--ink);}
-  .big{font-size:56px; font-weight:900; line-height:1; margin:0;}
-  .note{font-size:12px; opacity:.6; max-width:320px; line-height:1.5; margin:0;}
+  .btn.alt{background:#1d2937; color:#e6eef4;}
+  .big{font-size:34px; font-weight:900; line-height:1.1; margin:0;}
+  .note{font-size:11.5px; opacity:.6; max-width:320px; line-height:1.5; margin:0;}
 </style>
 </head>
 <body>
 <div id="app">
-  <header id="hud">
-    <div class="p p0">
-      <span class="nm"><i class="dot"></i><span id="name0">الأزرق</span></span>
-      <div class="hp"><i id="hp0"></i></div>
-    </div>
-    <div id="wind">
-      <span class="wlab">ريح</span>
-      <span class="wval" id="windVal">0</span>
-    </div>
-    <div class="p p1">
-      <span class="nm"><i class="dot"></i><span id="name1">الأحمر</span></span>
-      <div class="hp"><i id="hp1"></i></div>
-    </div>
-  </header>
+  <div class="strip p0" id="topStrip">
+    <span class="who"><i class="dot"></i>الأزرق</span>
+    <div class="hp"><i id="hp0"></i></div>
+    <span class="score" id="sc0">0</span>
+  </div>
 
   <div id="field">
     <canvas id="c"></canvas>
+    <div id="windchip">
+      <span class="wl">ريح</span>
+      <span class="wa" id="windArrow">↔</span>
+      <span class="wv" id="windVal">0</span>
+    </div>
     <div id="turnBanner"></div>
+    <div id="chargeWrap"><i id="chargeBar"></i></div>
+  </div>
+
+  <div class="strip p1" id="botStrip">
+    <span class="who"><i class="dot"></i>الأحمر</span>
+    <div class="hp"><i id="hp1"></i></div>
+    <span class="score" id="sc1">0</span>
   </div>
 
   <div id="controls">
@@ -186,21 +186,13 @@
       <span id="ammoDesc">ضرر ٣٠ — مسار عادي</span>
     </div>
     <div class="ctlrow">
-      <button id="fireBtn">ضرب</button>
+      <button id="fireBtn">اضغط مطوّل ← قوة</button>
       <div class="step">
         <span class="sl">زاوية</span>
         <div class="stepin">
           <button class="pm" data-k="angle" data-d="-1">−</button>
-          <b class="val" id="angleVal">45°</b>
+          <b class="val" id="angleVal">30°</b>
           <button class="pm" data-k="angle" data-d="1">+</button>
-        </div>
-      </div>
-      <div class="step">
-        <span class="sl">قوة</span>
-        <div class="stepin">
-          <button class="pm" data-k="power" data-d="-1">−</button>
-          <b class="val" id="powerVal">67%</b>
-          <button class="pm" data-k="power" data-d="1">+</button>
         </div>
       </div>
     </div>
@@ -208,11 +200,11 @@
 
   <div class="overlay" id="menu">
     <h1 class="title">CANNON<br>DUEL</h1>
-    <p class="sub">مبارزة المدفع</p>
+    <p class="sub">مبارزة المدفع — مدفع فوق ومدفع تحت</p>
     <ul class="rules">
-      <li>اسحب لفوق لترفع الزاوية، وللخلف تزيد القوة — أو استخدم أزرار + و −</li>
-      <li>اختار نوع العتاد من الشريط، وبعدها اضغط «ضرب»</li>
-      <li>أول واحد تنزل نقاطه للصفر يخسر</li>
+      <li>دگ على الملعب للتوجيه، وبعدها اضغط مطوّل لحد ما تمتلي القوة وارفع إصبعك</li>
+      <li>اختار نوع العتاد من الشريط — كل واحد له مفعول غير</li>
+      <li>أول واحد تنزل نقاطه للصفر يخسر الجولة، والفايز ياخذ نقطة</li>
     </ul>
     <div class="lbl">الصعوبة</div>
     <div class="diff" id="diffRow">
@@ -227,10 +219,10 @@
   <div class="overlay hide" id="over">
     <div class="big" id="overBig">فاز الأزرق</div>
     <p class="sub" id="overSub">خلصت المبارزة</p>
-    <button class="btn" id="againBtn">مرة ثانية</button>
+    <button class="btn" id="againBtn">جولة جديدة</button>
     <button class="btn alt" id="menuBtn">القائمة</button>
   </div>
 </div>
-<script src="game.js?v=8"></script>
+<script src="game-v.js?v=1"></script>
 </body>
 </html>
