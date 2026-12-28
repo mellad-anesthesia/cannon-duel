@@ -8,6 +8,7 @@
   var windVal = $('#windVal');
   var strip = $('#ammoStrip');
   var ammoNameEl = $('#ammoName'), ammoDescEl = $('#ammoDesc');
+  var angleVal = $('#angleVal'), powerVal = $('#powerVal');
   var fireBtn = $('#fireBtn');
   var banner = $('#turnBanner');
   var menu = $('#menu'), over = $('#over');
@@ -29,7 +30,7 @@
     { id: 'napalm',  name: 'نابالم',         desc: 'نار على الأرض ٣ أدوار',               c: '#ff7b3c', dmg: 12,  blast: 34, fire: 3, uses: 3 },
     { id: 'ice',     name: 'ثلجية',          desc: 'تجمّد العدو دور كامل',                c: '#8fd8ff', dmg: 10,  blast: 30, freeze: 1, uses: 3 },
     { id: 'double',  name: 'مزدوجة',         desc: 'طلقتين ورا بعض',                      c: '#ff9bb3', dmg: 17,  blast: 26, multi: 2, uses: 3 },
-    { id: 'rocket',  name: 'صاروخ',          desc: 'سريع ومدى طويل، الريح ما تأثر عليه',  c: '#ffd166', dmg: 26,  blast: 28, speed: 1.5, grav: 0.55, wind: 0.2, uses: 3 },
+    { id: 'rocket',  name: 'صاروخ',          desc: 'سريع ومدى طويل، الريح ما تأثر عليه',  c: '#ffd166', dmg: 26,  blast: 28, speed: 1.85, grav: 0.38, wind: 0.15, uses: 3 },
     { id: 'golden',  name: 'الذهبية',        desc: 'تقتل بضربة وحدة — مرة بالمبارزة',      c: '#ffcf33', dmg: 100, blast: 30, oneHit: true, uses: 1 },
     { id: 'pierce',  name: 'خارقة',          desc: 'تخترق التل وتطلع من الجهة الثانية',    c: '#c9d6df', dmg: 34,  blast: 30, pierce: 1.1, uses: 3 },
     { id: 'frag',    name: 'شظايا',          desc: 'تنفجر بالجو وتنزل شظايا',             c: '#ff8b6b', dmg: 7,   blast: 22, frag: 5, uses: 3 },
@@ -72,9 +73,9 @@
   };
 
   var DIFF = {
-    easy: { windMax: 18, errA: 10, errP: 9, delay: 1500, label: 'سهل' },
-    mid:  { windMax: 50, errA: 4,  errP: 4, delay: 950,  label: 'متوسط' },
-    hard: { windMax: 82, errA: 1.5, errP: 1.5, delay: 520, label: 'صعب' }
+    easy: { windMax: 14, errA: 15, errP: 15, delay: 1500, label: 'سهل' },
+    mid:  { windMax: 45, errA: 4.5, errP: 4.5, delay: 850, label: 'متوسط' },
+    hard: { windMax: 85, errA: 0.7, errP: 0.9, delay: 420, label: 'صعب' }
   };
 
   /* ------------------------------------------------------------------ */
@@ -219,12 +220,13 @@
     seedB = Math.random() * 6.28;
     var d = DIFF[S.diff];
     S.wind = Math.round((Math.random() * 2 - 1) * d.windMax);
-    S.angle = 45; S.power = 64;
+    S.angle = 45; S.power = 64; syncAim();
     buildTerrain();
     menu.classList.add('hide');
     over.classList.add('hide');
     updateHud();
     refreshAmmo();
+    syncAim();
     startTurn();
   }
 
@@ -389,6 +391,7 @@
 
     S.angle = ang2; S.power = pw2;
     refreshAmmo();
+    syncAim();
 
     // animate the aim then fire
     var t0 = performance.now(), dur = 420;
@@ -434,7 +437,7 @@
       p.y += p.vy * dt;
 
       p.trail.push(p.x, p.y);
-      if (p.trail.length > 40) p.trail.splice(0, 2);
+      if (p.trail.length > 70) p.trail.splice(0, 2);
 
       // split at apex
       if (a.split && !p.split && p.vy > 0 && p.t > 0.25) {
@@ -587,41 +590,57 @@
   /* ------------------------------------------------------------------ */
   /*  Aiming input                                                      */
   /* ------------------------------------------------------------------ */
-  function aimFromPointer(cx, cy) {
-    var c = S.cannons[S.turn];
-    var dx = Math.abs(cx - c.x);
-    var dy = (c.y - 34) - cy;
-    var ang = Math.atan2(dy, dx) * 180 / Math.PI;
-    S.angle = Math.max(6, Math.min(85, ang));
-    var dist = Math.hypot(cx - c.x, cy - c.y);
-    var maxD = W * 0.62;
-    S.power = Math.max(12, Math.min(100, dist / maxD * 100));
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function syncAim() {
+    angleVal.textContent = Math.round(S.angle) + '\u00b0';
+    powerVal.textContent = Math.round(S.power) + '%';
   }
+
+  var drag = null;
 
   cvs.addEventListener('pointerdown', function (e) {
     if (S.phase !== 'aim' || S.busy) return;
     if (e.isPrimary === false) return;
-    S.aiming = true;
     var r = cvs.getBoundingClientRect();
-    aimFromPointer(e.clientX - r.left, e.clientY - r.top);
+    drag = { x: e.clientX - r.left, y: e.clientY - r.top, a0: S.angle, p0: S.power };
+    S.aiming = true;
     e.preventDefault();
   }, { passive: false });
 
   cvs.addEventListener('pointermove', function (e) {
-    if (!S.aiming || S.phase !== 'aim') return;
+    if (!drag || S.phase !== 'aim') return;
     var r = cvs.getBoundingClientRect();
-    aimFromPointer(e.clientX - r.left, e.clientY - r.top);
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    var dir = S.turn === 0 ? 1 : -1;
+    var dy = drag.y - y;
+    var dx = (x - drag.x) * dir;
+    S.angle = clamp(drag.a0 + dy * 0.5, 6, 86);
+    S.power = clamp(drag.p0 + dx * 0.6, 10, 100);
+    syncAim();
     e.preventDefault();
   }, { passive: false });
 
   function endAim(e) {
-    if (!S.aiming) return;
+    if (!drag) return;
+    drag = null;
     S.aiming = false;
-    if (e) e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
   }
   cvs.addEventListener('pointerup', endAim);
   cvs.addEventListener('pointercancel', endAim);
-  cvs.addEventListener('pointerleave', endAim);
+  window.addEventListener('pointerup', endAim);
+
+  Array.prototype.forEach.call(document.querySelectorAll('.pm'), function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (S.phase !== 'aim' || S.busy) return;
+      var d = parseInt(b.dataset.d, 10);
+      if (b.dataset.k === 'angle') S.angle = clamp(S.angle + d * 2, 6, 86);
+      else S.power = clamp(S.power + d * 4, 10, 100);
+      syncAim();
+    });
+  });
 
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
@@ -629,6 +648,102 @@
   /* ------------------------------------------------------------------ */
   /*  Rendering                                                         */
   /* ------------------------------------------------------------------ */
+
+  var LOOK = {
+    std:     { shape: 'ball',   size: 6,  trail: '#ff8a7a', tw: 3 },
+    heavy:   { shape: 'ball',   size: 10, trail: '#aab6c2', tw: 7 },
+    cluster: { shape: 'ball',   size: 5,  trail: '#ffc93c', tw: 3 },
+    bounce:  { shape: 'ball',   size: 6,  trail: '#7fd1a6', tw: 3 },
+    homing:  { shape: 'ball',   size: 6,  trail: '#b892ff', tw: 4 },
+    smoke:   { shape: 'puff',   size: 9,  trail: '#c3ccd6', tw: 8 },
+    napalm:  { shape: 'ball',   size: 7,  trail: '#ff7b3c', tw: 6 },
+    ice:     { shape: 'star',   size: 7,  trail: '#8fd8ff', tw: 3 },
+    double:  { shape: 'ball',   size: 5,  trail: '#ff9bb3', tw: 3 },
+    rocket:  { shape: 'rocket', size: 8,  trail: '#ffd166', tw: 5 },
+    golden:  { shape: 'star',   size: 9,  trail: '#ffcf33', tw: 6 },
+    pierce:  { shape: 'dart',   size: 8,  trail: '#c9d6df', tw: 4 },
+    frag:    { shape: 'ball',   size: 6,  trail: '#ff8b6b', tw: 3 },
+    emp:     { shape: 'bolt',   size: 8,  trail: '#4dd0e1', tw: 4 },
+    meteor:  { shape: 'ball',   size: 12, trail: '#ff5c39', tw: 9 },
+    lob:     { shape: 'ball',   size: 7,  trail: '#9be564', tw: 3 },
+    crawler: { shape: 'blob',   size: 7,  trail: '#c58a5a', tw: 4 },
+    gas:     { shape: 'puff',   size: 8,  trail: '#b7e778', tw: 6 },
+    triple:  { shape: 'ball',   size: 4,  trail: '#ffb703', tw: 3 },
+    thunder: { shape: 'bolt',   size: 8,  trail: '#ffe066', tw: 5 }
+  };
+
+  function starPath(r, n) {
+    ctx.beginPath();
+    for (var i = 0; i < n * 2; i++) {
+      var rr = i % 2 ? r * 0.45 : r;
+      var a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+      var px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawShot(p) {
+    var L = LOOK[p.ammo.id] || LOOK.std;
+    var sc = p.child ? 0.72 : 1;
+
+    if (p.trail.length > 3) {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = L.trail;
+      ctx.lineWidth = L.tw * sc;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (var i = 0; i < p.trail.length; i += 2) {
+        if (i === 0) ctx.moveTo(p.trail[0], p.trail[1]);
+        else ctx.lineTo(p.trail[i], p.trail[i + 1]);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var sz = L.size * sc;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    var ang = Math.atan2(p.vy, p.vx);
+    ctx.fillStyle = p.ammo.c;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+
+    if (L.shape === 'rocket') {
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(sz * 2, 0); ctx.lineTo(-sz * 1.1, -sz * 0.9);
+      ctx.lineTo(-sz * 0.5, 0); ctx.lineTo(-sz * 1.1, sz * 0.9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.9, 0); ctx.lineTo(-sz * 2.4, -sz * 0.55); ctx.lineTo(-sz * 2.4, sz * 0.55);
+      ctx.closePath(); ctx.fillStyle = '#ffb703'; ctx.fill();
+    } else if (L.shape === 'star') {
+      starPath(sz * 1.5, 5); ctx.fill(); ctx.stroke();
+    } else if (L.shape === 'bolt') {
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(sz * 1.7, 0); ctx.lineTo(0, -sz); ctx.lineTo(-sz * 0.3, 0);
+      ctx.lineTo(-sz * 1.7, sz * 0.8); ctx.lineTo(sz * 0.2, sz * 0.1);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (L.shape === 'dart') {
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sz * 2.2, sz * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    } else if (L.shape === 'puff') {
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(0, 0, sz * 1.25, 0, Math.PI * 2); ctx.fill();
+    } else if (L.shape === 'blob') {
+      roundRect(-sz, -sz * 0.8, sz * 2, sz * 1.6, 4); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, sz, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawScene() {
     // sky
     var sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -683,10 +798,14 @@
     if (S.phase === 'aim' && !S.busy) {
       var cc = S.cannons[S.turn];
       ctx.save();
-      ctx.font = '800 13px "SF Arabic",Tahoma,sans-serif';
-      ctx.fillStyle = 'rgba(253,246,236,.92)';
+      ctx.font = '900 26px "SF Arabic",Tahoma,sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(Math.round(S.angle) + '° · ' + Math.round(S.power) + '%', cc.x, cc.y - 74);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(23,28,38,.9)';
+      ctx.fillStyle = '#fdf6ec';
+      var lbl = Math.round(S.angle) + '°  ' + Math.round(S.power) + '%';
+      ctx.strokeText(lbl, cc.x, cc.y - 78);
+      ctx.fillText(lbl, cc.x, cc.y - 78);
       ctx.restore();
     }
 
@@ -709,25 +828,7 @@
     }
 
     // projectiles
-    for (var s = 0; s < S.shots.length; s++) {
-      var p = S.shots[s];
-      // trail
-      ctx.beginPath();
-      for (var tt = 0; tt < p.trail.length; tt += 2) {
-        if (tt === 0) ctx.moveTo(p.trail[0], p.trail[1]);
-        else ctx.lineTo(p.trail[tt], p.trail[tt + 1]);
-      }
-      ctx.strokeStyle = 'rgba(253,246,236,.35)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.child ? 4 : 6, 0, Math.PI * 2);
-      ctx.fillStyle = p.ammo.c;
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
+    for (var s = 0; s < S.shots.length; s++) drawShot(S.shots[s]);
 
     // particles
     for (var i2 = 0; i2 < S.parts.length; i2++) {
