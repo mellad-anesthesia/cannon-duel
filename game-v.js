@@ -16,7 +16,7 @@
   var menu = $('#menu'), over = $('#over');
   var overBig = $('#overBig'), overSub = $('#overSub');
 
-  var G = 900;
+  var G = 430;
   var INK = '#171c26';
 
   /* ---------------- ammo ---------------- */
@@ -304,7 +304,7 @@
     var count = ammo.multi || 1;
     for (var i = 0; i < count; i++) {
       var a = (angle + (i - (count - 1) / 2) * 3) * Math.PI / 180;
-      var v = (190 + power * 4.4) * (ammo.speed || 1);
+      var v = (210 + power * 5.0) * (ammo.speed || 1);
       var m = muzzle(owner);
       S.shots.push({
         x: m.x, y: m.y,
@@ -331,7 +331,7 @@
     var dir = owner === 0 ? 1 : -1;
     var side = S.sideSign(owner);
     var a = angle * Math.PI / 180;
-    var v = (190 + power * 4.4) * (ammo.speed || 1);
+    var v = (210 + power * 5.0) * (ammo.speed || 1);
     var m = muzzle(owner);
     var x = m.x, y = m.y;
     var vx = Math.sin(a) * v * side, vy = Math.cos(a) * v * dir, t = 0;
@@ -723,7 +723,7 @@
     if (S.phase === 'aim' && !S.busy) {
       var ammo = AMMO[S.sel];
       var pw = Math.max(4, S.power);
-      var sim = simulate(S.turn, S.angle, pw, ammo, 2.6);
+      var sim = simulate(S.turn, S.angle, pw, ammo, 3.2);
       ctx.save();
       ctx.strokeStyle = 'rgba(253,246,236,.8)';
       ctx.lineWidth = 3;
