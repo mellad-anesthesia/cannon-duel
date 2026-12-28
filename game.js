@@ -679,6 +679,17 @@
     drawCannon(S.cannons[0], '#3fc0ea', S.phase === 'aim' && S.turn === 0 ? S.angle : 40, 1);
     drawCannon(S.cannons[1], '#e8554a', S.phase === 'aim' && S.turn === 1 ? S.angle : 40, -1);
 
+    // aim readout
+    if (S.phase === 'aim' && !S.busy) {
+      var cc = S.cannons[S.turn];
+      ctx.save();
+      ctx.font = '800 13px "SF Arabic",Tahoma,sans-serif';
+      ctx.fillStyle = 'rgba(253,246,236,.92)';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(S.angle) + '° · ' + Math.round(S.power) + '%', cc.x, cc.y - 74);
+      ctx.restore();
+    }
+
     // aim preview
     if (S.phase === 'aim' && !S.busy && S.fx.smoke[S.turn] === 0) {
       var ammo = AMMO[S.sel];
@@ -875,6 +886,8 @@
 
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+
+  if (location.hash.indexOf('debug') >= 0) { window.__cd = S; window.__cdAmmo = AMMO; }
 
   buildStrip();
   resize();
